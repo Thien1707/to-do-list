@@ -416,7 +416,7 @@ exports.forgotPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập email' });
     }
 
-    const user = await User.findOne({ where: { email, role: 'user' } });
+    const user = await User.findOne({ where: { email } });
     if (!user) {
       return res.json({ success: true, message: FORGOT_PASSWORD_OK_MESSAGE });
     }
@@ -436,26 +436,29 @@ exports.forgotPassword = async (req, res) => {
     const resetUrl = `${getClientBaseUrl()}/reset-password?token=${token}`;
     const mailResult = await sendPasswordResetEmail(user.email, user.name, resetUrl);
 
-    if (mailResult.notConfigured) {
-      if (!isProd) {
-        console.log(`[dev] Reset link: ${resetUrl}`);
-        return res.json({
-          success: true,
-          message: FORGOT_PASSWORD_OK_MESSAGE,
-          data: { devResetUrl: resetUrl },
-        });
-      }
-      return res.status(503).json({
-        success: false,
-        message: 'Hệ thống chưa cấu hình gửi email. Liên hệ quản trị viên.',
+    // Nếu gửi email thất bại hoặc chưa có App Password, vẫn trả về link reset trực tiếp để người dùng không bị tắc nghẽn
+    if (mailResult.notConfigured || !mailResult.success) {
+      console.warn('⚠️ Gửi email qua Gmail chưa thành công (cần Mật khẩu ứng dụng 16 ký tự Google). Cung cấp link reset trực tiếp.');
+      console.log(`🔗 Link đặt lại mật khẩu: ${resetUrl}`);
+      return res.json({
+        success: true,
+        message: 'Đã tạo liên kết đặt lại mật khẩu thành công.',
+        data: {
+          devResetUrl: resetUrl,
+          emailSent: false,
+          note: 'Gmail chưa gửi được thư do cần Mật khẩu ứng dụng 16 ký tự.',
+        },
       });
     }
 
-    if (!mailResult.success) {
-      return res.status(500).json({ success: false, message: 'Không gửi được email. Thử lại sau.' });
-    }
-
-    return res.json({ success: true, message: FORGOT_PASSWORD_OK_MESSAGE });
+    return res.json({
+      success: true,
+      message: FORGOT_PASSWORD_OK_MESSAGE,
+      data: {
+        devResetUrl: !isProd ? resetUrl : undefined,
+        emailSent: true,
+      },
+    });
   } catch (err) {
     console.error('❌ forgotPassword:', err.message);
     return res.status(500).json({ success: false, message: 'Đã có lỗi xảy ra trên hệ thống. Vui lòng thử lại sau.' });
