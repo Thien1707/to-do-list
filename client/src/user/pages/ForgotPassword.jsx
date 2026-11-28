@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../services/api';
-import { TaskFlowLogo } from '../../components/Icons';
+import { TaskFlowLogo, MailIcon, SparklesIcon } from '../../components/Icons';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -65,6 +65,11 @@ export default function ForgotPassword() {
           <span className="auth-brand-name">TaskFlow</span>
         </div>
 
+        <div className="auth-badge-pill">
+          <SparklesIcon size={14} />
+          <span>Khôi phục tài khoản</span>
+        </div>
+
         <div className="auth-title">
           <h1>Quên mật khẩu</h1>
           <p>Nhập email đã đăng ký — chúng tôi gửi link đặt lại mật khẩu</p>
@@ -119,15 +124,20 @@ export default function ForgotPassword() {
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
             <div className="form-group">
               <label className="form-label" htmlFor="forgot-email">Email *</label>
-              <input
-                id="forgot-email"
-                type="email"
-                className="form-input"
-                placeholder="you@example.com"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+              <div className="auth-input-wrapper">
+                <span className="auth-input-icon">
+                  <MailIcon size={18} />
+                </span>
+                <input
+                  id="forgot-email"
+                  type="email"
+                  className="form-input auth-input-with-icon"
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
             </div>
             <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
               {loading ? 'Đang gửi...' : 'Gửi link đặt lại mật khẩu'}
