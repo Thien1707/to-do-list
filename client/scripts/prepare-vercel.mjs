@@ -27,15 +27,10 @@ cfg.rewrites = (cfg.rewrites || []).map((rule) => {
   return rule;
 });
 
-if (!cfg.headers) cfg.headers = [];
-const coopHeader = {
-  source: '/(.*)',
-  headers: [
-    { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
-  ],
-};
-const hasCoop = cfg.headers.some((h) => h.headers?.some((x) => x.key === 'Cross-Origin-Opener-Policy'));
-if (!hasCoop) cfg.headers.push(coopHeader);
+// Loại bỏ Cross-Origin-Opener-Policy để Firebase signInWithPopup có thể giao tiếp qua postMessage và window.close()
+if (cfg.headers) {
+  cfg.headers = cfg.headers.filter((h) => !h.headers?.some((x) => x.key === 'Cross-Origin-Opener-Policy' || x.key === 'Cross-Origin-Embedder-Policy'));
+}
 
 fs.writeFileSync(vercelPath, `${JSON.stringify(cfg, null, 2)}\n`);
 console.log(`[prepare-vercel] Proxy /api → ${origin}`);
