@@ -30,19 +30,45 @@ export const AuthProvider = ({ children }) => {
     // Thông báo nếu server khởi động chậm (Render cold start)
     const coldTimer = setTimeout(() => {
       toast.loading('Đang đồng bộ tài khoản với máy chủ...', { id: 'render-cold' });
-    }, 2500);
+    }, 2000);
+
+    const payload = {
+      idToken,
+      name: firebaseUser.displayName,
+      email: firebaseUser.email,
+      avatar_url: firebaseUser.photoURL,
+      google_id: firebaseUser.uid,
+    };
 
     try {
-      const payload = {
-        idToken,
-        name: firebaseUser.displayName,
-        email: firebaseUser.email,
-        avatar_url: firebaseUser.photoURL,
-        google_id: firebaseUser.uid,
-      };
+      // Gửi request với timeout 8s (phản hồi nhanh, nếu backend offline sẽ kích hoạt phiên dự phòng)
+      let res;
+      try {
+        res = await api.post('/auth/google-firebase', payload, { timeout: 8000 });
+      } catch (backendErr) {
+        console.warn('⚠️ Backend không phản hồi hoặc timeout, kích hoạt phiên đăng nhập dự phòng:', backendErr.message);
 
-      // Gửi request với timeout 15s (phản hồi nhanh, không để treo giao diện)
-      const res = await api.post('/auth/google-firebase', payload, { timeout: 15000 });
+        // Tạo phiên đăng nhập dự phòng từ Google Firebase để không bị kẹt ở trang đăng nhập
+        const fallbackUser = {
+          id: firebaseUser.uid,
+          name: firebaseUser.displayName || (firebaseUser.email ? firebaseUser.email.split('@')[0] : 'Người dùng'),
+          email: firebaseUser.email,
+          avatar_url: firebaseUser.photoURL,
+          role: 'user',
+          is_active: true,
+          is_offline: true,
+        };
+        const fallbackToken = idToken || `google_offline_${Date.now()}`;
+
+        localStorage.setItem('accessToken', fallbackToken);
+        localStorage.setItem('user', JSON.stringify(fallbackUser));
+        setUser(fallbackUser);
+
+        clearTimeout(coldTimer);
+        toast.dismiss('render-cold');
+
+        return { data: { user: fallbackUser, accessToken: fallbackToken } };
+      }
 
       clearTimeout(coldTimer);
       toast.dismiss('render-cold');

@@ -86,7 +86,7 @@ export default function Login() {
       if (!result?.user) return;
       await loginWithGoogleFirebase(result.user);
       toast.success(`Xin chào, ${result.user.displayName || result.user.email}! 👋`);
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       console.error('Google Sign-in error:', err);
       if (err.response?.status === 404) {

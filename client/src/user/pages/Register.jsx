@@ -108,7 +108,7 @@ export default function Register() {
       if (!result?.user) return;
       await loginWithGoogleFirebase(result.user);
       toast.success(`Chào mừng, ${result.user.displayName || result.user.email}! 👋`);
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       console.error('Google Sign-in error:', err);
       if (err.response?.status === 404) {
