@@ -66,8 +66,8 @@ export default function ForgotPassword() {
         </div>
 
         <div className="auth-badge-pill">
-          <SparklesIcon size={14} />
-          <span>Khôi phục tài khoản</span>
+          <MailIcon size={14} />
+          <span>Yêu cầu đặt lại mật khẩu</span>
         </div>
 
         <div className="auth-title">

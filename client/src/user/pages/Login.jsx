@@ -156,8 +156,8 @@ export default function Login() {
           </div>
 
         <div className="auth-badge-pill">
-          <SparklesIcon size={14} />
-          <span>Không gian làm việc thông minh</span>
+          <LockIcon size={14} />
+          <span>Đăng nhập hệ thống</span>
         </div>
 
         <div className="auth-title">

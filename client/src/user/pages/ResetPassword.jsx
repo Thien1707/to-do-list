@@ -87,8 +87,8 @@ export default function ResetPassword() {
         </div>
 
         <div className="auth-badge-pill">
-          <SparklesIcon size={14} />
-          <span>Bảo mật tài khoản</span>
+          <LockIcon size={14} />
+          <span>Đặt lại mật khẩu</span>
         </div>
 
         <div className="auth-title">

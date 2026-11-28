@@ -165,8 +165,8 @@ export default function Register() {
           </div>
 
         <div className="auth-badge-pill">
-          <SparklesIcon size={14} />
-          <span>Bắt đầu miễn phí hôm nay</span>
+          <UserIcon size={14} />
+          <span>Đăng ký tài khoản</span>
         </div>
 
         <div className="auth-title">
