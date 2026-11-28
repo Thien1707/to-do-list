@@ -246,7 +246,7 @@ export default function Login() {
           Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>
         </div>
       </div>
-      </div>
-    </main>
+    </div>
+  </main>
   );
 }

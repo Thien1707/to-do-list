@@ -337,7 +337,7 @@ export default function Register() {
           Đã có tài khoản? <Link to="/login">Đăng nhập ngay</Link>
         </div>
       </div>
-      </div>
-    </main>
+    </div>
+  </main>
   );
 }
