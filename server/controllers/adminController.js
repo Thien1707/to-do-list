@@ -30,8 +30,10 @@ exports.getStats = async (req, res) => {
       ),
       sequelize.query(
         `SELECT
-          SUM(CASE WHEN role = 'user' THEN 1 ELSE 0 END) AS totalUsers,
-          SUM(CASE WHEN role = 'user' AND createdAt >= :todayStart THEN 1 ELSE 0 END) AS newUsersToday,
+          COUNT(*) AS totalUsers,
+          SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) AS totalAdmins,
+          SUM(CASE WHEN role = 'user' THEN 1 ELSE 0 END) AS totalNormalUsers,
+          SUM(CASE WHEN createdAt >= :todayStart THEN 1 ELSE 0 END) AS newUsersToday,
           SUM(CASE WHEN google_id IS NOT NULL THEN 1 ELSE 0 END) AS googleUsers,
           SUM(CASE WHEN google_id IS NULL THEN 1 ELSE 0 END) AS emailUsers
         FROM users`,
@@ -55,13 +57,12 @@ exports.getStats = async (req, res) => {
         { type: QueryTypes.SELECT }
       ),
       sequelize.query(
-        `SELECT u.id, u.name, u.email, u.avatar_url,
+        `SELECT u.id, u.name, u.email, u.avatar_url, u.role,
                 COUNT(t.id) AS totalTasks,
                 SUM(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END) AS doneTasks
          FROM users u
          LEFT JOIN tasks t ON t.user_id = u.id
-         WHERE u.role = 'user'
-         GROUP BY u.id, u.name, u.email, u.avatar_url
+         GROUP BY u.id, u.name, u.email, u.avatar_url, u.role
          ORDER BY totalTasks DESC
          LIMIT 5`,
         { type: QueryTypes.SELECT }
@@ -165,12 +166,23 @@ exports.getStats = async (req, res) => {
 // GET /api/admin/users
 exports.getUsers = async (req, res) => {
   try {
-    const { search, is_active, page = 1, limit = 20 } = req.query;
-    const where = { role: 'user' };
-    if (search) where[Op.or] = [{ name: { [Op.like]: `%${search}%` } }, { email: { [Op.like]: `%${search}%` } }];
-    if (is_active !== undefined) where.is_active = is_active === 'true';
+    const { search, is_active, role, page = 1, limit = 50 } = req.query;
+    const where = {};
+    // Hiển thị toàn bộ tài khoản (kể cả admin), chỉ lọc khi có chỉ định role cụ thể
+    if (role && role !== 'all') {
+      where.role = role;
+    }
+    if (search && search.trim()) {
+      where[Op.or] = [
+        { name: { [Op.like]: `%${search.trim()}%` } },
+        { email: { [Op.like]: `%${search.trim()}%` } }
+      ];
+    }
+    if (is_active !== undefined && is_active !== '' && is_active !== 'all') {
+      where.is_active = is_active === 'true';
+    }
 
-    const limitNum = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 100);
+    const limitNum = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100);
     const pageNum = Math.max(parseInt(page, 10) || 1, 1);
     const offset = (pageNum - 1) * limitNum;
     const [count, rows] = await Promise.all([
@@ -178,7 +190,7 @@ exports.getUsers = async (req, res) => {
       User.findAll({
         where,
         attributes: { exclude: ['password_hash', 'google_id'] },
-        order: [['createdAt', 'DESC']],
+        order: [['id', 'DESC']],
         limit: limitNum,
         offset,
       }),

@@ -3,12 +3,16 @@ import api from '../services/api';
 import toast from 'react-hot-toast';
 import ConfirmModal from '../components/ConfirmModal';
 import ModalOverlay from '../../components/ModalOverlay';
+import { useAdminAuth } from '../context/AdminAuthContext';
 
 export default function UsersPage() {
+  const { admin: currentAdmin } = useAdminAuth() || {};
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ total: 0, page: 1, pages: 1 });
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
   // In-app Confirm Modal (replaces browser confirm)
@@ -27,20 +31,25 @@ export default function UsersPage() {
     return () => clearTimeout(handler);
   }, [search]);
 
-  const fetchUsers = useCallback(async (page = 1) => {
+  const fetchUsers = useCallback(async (page = 1, showToast = false) => {
     setLoading(true);
     try {
-      const params = { page, limit: 15 };
+      const params = { page, limit: 50 };
       if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+      if (roleFilter !== 'all') params.role = roleFilter;
+      if (statusFilter !== 'all') params.is_active = statusFilter;
       const { data } = await api.get('/admin/users', { params });
       setUsers(data.data.users);
       setPagination(data.data.pagination);
+      if (showToast) {
+        toast.success(`Đã đồng bộ ${data.data.pagination.total} tài khoản từ Database!`);
+      }
     } catch {
       toast.error('Không thể tải danh sách người dùng');
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch]);
+  }, [debouncedSearch, roleFilter, statusFilter]);
 
   useEffect(() => {
     fetchUsers(1);
@@ -168,8 +177,8 @@ export default function UsersPage() {
         </button>
       </div>
 
-      <div className="filter-bar">
-        <div className="search-wrapper" style={{ flex: 1 }}>
+      <div className="filter-bar" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="search-wrapper" style={{ flex: '1 1 260px' }}>
           <span className="search-icon">🔍</span>
           <input
             id="user-search"
@@ -181,9 +190,50 @@ export default function UsersPage() {
             style={{ paddingLeft: '2.15rem' }}
           />
         </div>
-        {search && (
-          <button className="btn btn-ghost btn-sm" onClick={() => setSearch('')}>
-            ✕ Xóa tìm kiếm
+
+        <select
+          className="form-select"
+          value={roleFilter}
+          onChange={e => setRoleFilter(e.target.value)}
+          style={{ width: 'auto', minWidth: '160px' }}
+          title="Lọc theo vai trò"
+        >
+          <option value="all">Tất cả vai trò</option>
+          <option value="admin">Quản trị viên (Admin)</option>
+          <option value="user">Người dùng (User)</option>
+        </select>
+
+        <select
+          className="form-select"
+          value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value)}
+          style={{ width: 'auto', minWidth: '150px' }}
+          title="Lọc theo trạng thái"
+        >
+          <option value="all">Tất cả trạng thái</option>
+          <option value="true">Đang hoạt động</option>
+          <option value="false">Đã khóa</option>
+        </select>
+
+        <button
+          className="btn btn-secondary btn-sm"
+          onClick={() => fetchUsers(pagination.page, true)}
+          title="Đồng bộ danh sách từ Database"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+        >
+          🔄 Đồng bộ Database
+        </button>
+
+        {(search || roleFilter !== 'all' || statusFilter !== 'all') && (
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              setSearch('');
+              setRoleFilter('all');
+              setStatusFilter('all');
+            }}
+          >
+            ✕ Xóa bộ lọc
           </button>
         )}
       </div>
@@ -197,7 +247,7 @@ export default function UsersPage() {
           <div className="empty-state">
             <div className="empty-icon">👤</div>
             <h3>Không tìm thấy người dùng</h3>
-            <p>Không có tài khoản nào phù hợp với từ khóa tìm kiếm</p>
+            <p>Không có tài khoản nào phù hợp với điều kiện tìm kiếm</p>
           </div>
         ) : (
           <table className="data-table">
@@ -213,90 +263,128 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {users.map(user => (
-                <tr key={user.id}>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      <div className="user-avatar">
-                        {user.avatar_url ? <img src={user.avatar_url} alt={user.name} /> : initials(user.name)}
+              {users.map(user => {
+                const isSelf = currentAdmin?.id === user.id;
+                return (
+                  <tr key={user.id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <div className="user-avatar">
+                          {user.avatar_url ? <img src={user.avatar_url} alt={user.name} /> : initials(user.name)}
+                        </div>
+                        <div>
+                          <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <span>{user.name}</span>
+                            {isSelf && (
+                              <span
+                                style={{
+                                  fontSize: '0.72rem',
+                                  color: 'var(--primary)',
+                                  fontWeight: 700,
+                                  background: 'rgba(99, 102, 241, 0.1)',
+                                  padding: '0.1rem 0.45rem',
+                                  borderRadius: '4px',
+                                }}
+                              >
+                                (Bạn)
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>ID #{user.id}</div>
+                        </div>
                       </div>
-                      <div>
-                        <div style={{ fontWeight: 600 }}>{user.name}</div>
-                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>ID #{user.id}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td style={{ color: 'var(--text-secondary)' }}>{user.email}</td>
-                  <td>
-                    <span
-                      className="badge"
-                      style={{
-                        background: user.role === 'admin' ? 'rgba(79, 70, 229, 0.12)' : 'var(--bg-elevated)',
-                        color: user.role === 'admin' ? 'var(--primary)' : 'var(--text-secondary)',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {user.role === 'admin' ? '🛡️ Admin' : '👤 User'}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`badge ${user.is_active ? 'badge-active' : 'badge-inactive'}`}>
-                      {user.is_active ? '● Đang hoạt động' : '● Bị vô hiệu hóa'}
-                    </span>
-                  </td>
-                  <td style={{ color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
-                    {formatDate(user.createdAt)}
-                  </td>
-                  <td>
-                    <span
-                      className="badge"
-                      style={{
-                        background: user.google_id ? '#eff6ff' : 'var(--bg-elevated)',
-                        color: user.google_id ? '#1d4ed8' : 'var(--text-secondary)',
-                        border: `1px solid ${user.google_id ? '#bfdbfe' : 'var(--border)'}`,
-                      }}
-                    >
-                      {user.google_id ? '🔷 Google' : '🔑 Email'}
-                    </span>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'flex-end', alignItems: 'center' }}>
-                      <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => {
-                          setResetModalUser(user);
-                          setNewPassword('');
+                    </td>
+                    <td style={{ color: 'var(--text-secondary)' }}>{user.email}</td>
+                    <td>
+                      <span
+                        className="badge"
+                        style={{
+                          background: user.role === 'admin' ? 'rgba(79, 70, 229, 0.12)' : 'var(--bg-elevated)',
+                          color: user.role === 'admin' ? '#4f46e5' : 'var(--text-secondary)',
+                          border: user.role === 'admin' ? '1px solid rgba(79, 70, 229, 0.3)' : '1px solid var(--border)',
+                          fontWeight: 700,
                         }}
-                        title="Đặt lại mật khẩu mới cho người này"
                       >
-                        🔑 Đổi mật khẩu
-                      </button>
-                      <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => handleChangeRole(user)}
-                        title={user.role === 'admin' ? 'Hạ quyền xuống User' : 'Nâng cấp lên Quản trị viên'}
+                        {user.role === 'admin' ? '👑 Quản trị viên' : '👤 Người dùng'}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`badge ${user.is_active ? 'badge-active' : 'badge-inactive'}`}>
+                        {user.is_active ? '● Đang hoạt động' : '● Bị vô hiệu hóa'}
+                      </span>
+                    </td>
+                    <td style={{ color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
+                      {formatDate(user.createdAt)}
+                    </td>
+                    <td>
+                      <span
+                        className="badge"
+                        style={{
+                          background: user.google_id ? '#eff6ff' : 'var(--bg-elevated)',
+                          color: user.google_id ? '#1d4ed8' : 'var(--text-secondary)',
+                          border: `1px solid ${user.google_id ? '#bfdbfe' : 'var(--border)'}`,
+                        }}
                       >
-                        {user.role === 'admin' ? 'Hạ quyền' : 'Lên Admin'}
-                      </button>
-                      <button
-                        className={`btn btn-sm ${user.is_active ? 'btn-ghost' : 'btn-success'}`}
-                        onClick={() => handleToggleActive(user)}
-                        title={user.is_active ? 'Khóa tài khoản này' : 'Mở khóa tài khoản'}
-                      >
-                        {user.is_active ? 'Khóa' : 'Kích hoạt'}
-                      </button>
-                      <button
-                        className="btn-icon"
-                        onClick={() => handleDelete(user)}
-                        title="Xóa tài khoản vĩnh viễn"
-                        style={{ color: 'var(--danger)' }}
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {user.google_id ? '🔷 Google' : '🔑 Email'}
+                      </span>
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'flex-end', alignItems: 'center' }}>
+                        <button
+                          className="btn btn-sm btn-ghost"
+                          onClick={() => {
+                            setResetModalUser(user);
+                            setNewPassword('');
+                          }}
+                          title="Đặt lại mật khẩu mới cho người này"
+                        >
+                          🔑 Đổi mật khẩu
+                        </button>
+                        <button
+                          className="btn btn-sm btn-ghost"
+                          onClick={() => handleChangeRole(user)}
+                          disabled={isSelf}
+                          title={
+                            isSelf
+                              ? 'Bạn không thể tự đổi vai trò của chính mình'
+                              : user.role === 'admin'
+                              ? 'Hạ quyền xuống User'
+                              : 'Nâng cấp lên Quản trị viên'
+                          }
+                        >
+                          {user.role === 'admin' ? 'Hạ quyền' : 'Lên Admin'}
+                        </button>
+                        <button
+                          className={`btn btn-sm ${user.is_active ? 'btn-ghost' : 'btn-success'}`}
+                          onClick={() => handleToggleActive(user)}
+                          disabled={isSelf}
+                          title={
+                            isSelf
+                              ? 'Bạn không thể tự khóa tài khoản của chính mình'
+                              : user.is_active
+                              ? 'Khóa tài khoản này'
+                              : 'Mở khóa tài khoản'
+                          }
+                        >
+                          {user.is_active ? 'Khóa' : 'Kích hoạt'}
+                        </button>
+                        <button
+                          className="btn-icon"
+                          onClick={() => handleDelete(user)}
+                          disabled={isSelf}
+                          title={isSelf ? 'Không thể tự xóa chính mình' : 'Xóa tài khoản vĩnh viễn'}
+                          style={{
+                            color: isSelf ? 'var(--text-muted)' : 'var(--danger)',
+                            cursor: isSelf ? 'not-allowed' : 'pointer',
+                          }}
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
