@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import AuthShowcase from '../components/AuthShowcase';
 import {
   TaskFlowLogo,
   EyeIcon,
@@ -126,12 +127,16 @@ export default function Login() {
       {/* Decorative ambient background glows */}
       <div className="auth-ambient-glow auth-ambient-glow-1" aria-hidden="true" />
       <div className="auth-ambient-glow auth-ambient-glow-2" aria-hidden="true" />
+      <div className="auth-ambient-glow auth-ambient-glow-3" aria-hidden="true" />
 
-      <div className="auth-box animate-fadein">
-        <div className="auth-logo">
-          <TaskFlowLogo size={46} />
-          <span className="auth-brand-name">TaskFlow</span>
-        </div>
+      <div className="auth-container">
+        <AuthShowcase />
+
+        <div className="auth-box animate-fadein">
+          <div className="auth-logo">
+            <TaskFlowLogo size={46} />
+            <span className="auth-brand-name">TaskFlow</span>
+          </div>
 
         <div className="auth-badge-pill">
           <SparklesIcon size={14} />
@@ -240,6 +245,7 @@ export default function Login() {
         <div className="auth-footer">
           Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>
         </div>
+      </div>
       </div>
     </main>
   );

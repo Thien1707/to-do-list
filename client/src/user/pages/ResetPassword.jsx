@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../services/api';
+import { TaskFlowLogo } from '../../components/Icons';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -45,7 +46,15 @@ export default function ResetPassword() {
   if (!token) {
     return (
       <main className="auth-page" id="main-content">
+        <div className="auth-ambient-glow auth-ambient-glow-1" aria-hidden="true" />
+        <div className="auth-ambient-glow auth-ambient-glow-2" aria-hidden="true" />
+        <div className="auth-ambient-glow auth-ambient-glow-3" aria-hidden="true" />
+
         <div className="auth-box animate-fadein">
+          <div className="auth-logo">
+            <TaskFlowLogo size={46} />
+            <span className="auth-brand-name">TaskFlow</span>
+          </div>
           <div className="auth-title">
             <h1>Link không hợp lệ</h1>
             <p>Token thiếu hoặc hết hạn.</p>
@@ -60,7 +69,15 @@ export default function ResetPassword() {
 
   return (
     <main className="auth-page" id="main-content">
+      <div className="auth-ambient-glow auth-ambient-glow-1" aria-hidden="true" />
+      <div className="auth-ambient-glow auth-ambient-glow-2" aria-hidden="true" />
+      <div className="auth-ambient-glow auth-ambient-glow-3" aria-hidden="true" />
+
       <div className="auth-box animate-fadein">
+        <div className="auth-logo">
+          <TaskFlowLogo size={46} />
+          <span className="auth-brand-name">TaskFlow</span>
+        </div>
         <div className="auth-title">
           <h1>Mật khẩu mới</h1>
           <p>Nhập mật khẩu mới cho tài khoản của bạn</p>
