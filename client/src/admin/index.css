@@ -472,6 +472,11 @@ p  { color: var(--text-secondary); font-size: 0.92rem; }
 /* ============================================
    BUTTONS & CONTROLS
    ============================================ */
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -486,6 +491,11 @@ p  { color: var(--text-secondary); font-size: 0.92rem; }
   transition: var(--transition);
   font-family: inherit;
   white-space: nowrap;
+  text-decoration: none !important;
+}
+
+.btn:hover, a.btn:hover {
+  text-decoration: none !important;
 }
 
 .btn:disabled {

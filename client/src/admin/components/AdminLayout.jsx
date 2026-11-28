@@ -36,8 +36,8 @@ export default function AdminLayout({ children, active }) {
   const handleLogout = async () => {
     setShowLogoutConfirm(false);
     await logout();
-    toast.success('Đã đăng xuất khỏi phiên Admin');
-    navigate('/admin/login');
+    toast.success('Đã đăng xuất');
+    navigate('/login', { replace: true });
   };
 
   const initials = admin?.name

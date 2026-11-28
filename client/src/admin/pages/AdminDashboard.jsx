@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 
@@ -56,12 +57,12 @@ export default function AdminDashboard() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <a href="/admin/tasks" className="btn btn-secondary btn-sm">
+          <Link to="/admin/tasks" className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>
             📋 Quản trị nhiệm vụ
-          </a>
-          <a href="/admin/system" className="btn btn-primary btn-sm">
+          </Link>
+          <Link to="/admin/system" className="btn btn-primary btn-sm" style={{ textDecoration: 'none' }}>
             ⚙️ Giám sát hệ thống
-          </a>
+          </Link>
         </div>
       </div>
 

@@ -73,6 +73,8 @@ export const AdminAuthProvider = ({ children }) => {
     try { await api.post('/auth/logout'); } catch {}
     localStorage.removeItem('adminToken');
     localStorage.removeItem('adminUser');
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('user');
     setAdmin(null);
   };
 
