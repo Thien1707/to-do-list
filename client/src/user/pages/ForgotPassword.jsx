@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../services/api';
-import { TaskFlowLogo, MailIcon, SparklesIcon } from '../../components/Icons';
+import { TaskFlowLogo, MailIcon } from '../../components/Icons';
+import AuthBackground from '../components/AuthBackground';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -55,9 +56,7 @@ export default function ForgotPassword() {
 
   return (
     <main className="auth-page" id="main-content">
-      <div className="auth-ambient-glow auth-ambient-glow-1" aria-hidden="true" />
-      <div className="auth-ambient-glow auth-ambient-glow-2" aria-hidden="true" />
-      <div className="auth-ambient-glow auth-ambient-glow-3" aria-hidden="true" />
+      <AuthBackground />
 
       <div className="auth-box animate-fadein">
         <div className="auth-logo">

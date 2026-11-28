@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { startGoogleSignIn } from '../utils/googleAuth';
 import toast from 'react-hot-toast';
 import AuthShowcase from '../components/AuthShowcase';
+import AuthBackground from '../components/AuthBackground';
 import {
   TaskFlowLogo,
   EyeIcon,
@@ -150,10 +151,7 @@ export default function Register() {
 
   return (
     <main className="auth-page" id="main-content">
-      {/* Decorative ambient background glows */}
-      <div className="auth-ambient-glow auth-ambient-glow-1" aria-hidden="true" />
-      <div className="auth-ambient-glow auth-ambient-glow-2" aria-hidden="true" />
-      <div className="auth-ambient-glow auth-ambient-glow-3" aria-hidden="true" />
+      <AuthBackground />
 
       <div className="auth-container">
         <AuthShowcase />
