@@ -80,9 +80,19 @@ app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/admin-login', authLimiter);
 app.use('/api/auth/change-password', authLimiter);
-app.use('/api/auth/google-firebase', authLimiter);
 app.use('/api/auth/forgot-password', authLimiter);
 app.use('/api/auth/reset-password', authLimiter);
+
+// Google Firebase OAuth Rate Limiter (Google tự bảo vệ chống brute force nên giới hạn rộng rãi)
+const oauthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 150,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1',
+  message: { success: false, message: 'Thao tác đăng nhập Google quá thường xuyên. Vui lòng thử lại sau ít phút.' },
+});
+app.use('/api/auth/google-firebase', oauthLimiter);
 
 // Middleware
 app.use(express.json({ limit: '10mb' }));

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { startGoogleSignIn } from '../utils/googleAuth';
 import toast from 'react-hot-toast';
 import AuthShowcase from '../components/AuthShowcase';
 import {
@@ -81,14 +82,8 @@ export default function Login() {
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     try {
-      const { startGoogleSignIn } = await import('../utils/googleAuth');
-      const { auth, googleProvider } = await import('../config/firebase');
-      if (!auth || !googleProvider) {
-        toast.error('Chưa thể kết nối Google Firebase. Vui lòng đăng nhập bằng Email và Mật khẩu.');
-        return;
-      }
       const result = await startGoogleSignIn();
-      if (!result) return;
+      if (!result?.user) return;
       await loginWithGoogleFirebase(result.user);
       toast.success(`Xin chào, ${result.user.displayName || result.user.email}! 👋`);
       navigate('/dashboard');

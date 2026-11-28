@@ -18,7 +18,7 @@ function readStoredUser() {
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const [user, setUser] = useState(() => readStoredUser());
-  const [bootstrapping, setBootstrapping] = useState(true);
+  const [bootstrapping, setBootstrapping] = useState(false);
   const [googleRedirectPending, setGoogleRedirectPending] = useState(false);
 
   const loginWithGoogleFirebase = useCallback(async (firebaseUser) => {
@@ -172,12 +172,12 @@ export const AuthProvider = ({ children }) => {
     setUser(updatedUser);
   };
 
-  if (googleRedirectPending || bootstrapping) {
+  if (googleRedirectPending) {
     return (
       <div className="page-loader">
         <div className="spinner" />
         <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>
-          {googleRedirectPending ? 'Đang đồng bộ tài khoản Google với server...' : 'Đang tải...'}
+          Đang đồng bộ tài khoản Google với server...
         </p>
       </div>
     );
