@@ -28,7 +28,7 @@ export function createApiClient() {
   const instance = axios.create({
     baseURL: origin || undefined,
     withCredentials: true,
-    timeout: 25000, // 25s: Thời gian chờ tối đa, phản hồi nhanh chóng và không để treo trình duyệt
+    timeout: 15000, // 15s: Thời gian chờ tối đa, phản hồi nhanh chóng và không để treo trình duyệt
   });
 
   instance.interceptors.request.use((config) => {

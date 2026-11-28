@@ -41,22 +41,8 @@ export const AuthProvider = ({ children }) => {
         google_id: firebaseUser.uid,
       };
 
-      // Gửi request với timeout 25s (tránh treo 90s)
-      let res;
-      try {
-        res = await api.post('/auth/google-firebase', payload, { timeout: 25000 });
-      } catch (firstErr) {
-        // Tự động thử lại 1 lần nếu gặp timeout / network error (do server vừa boot xong)
-        const isTimeout = firstErr.code === 'ECONNABORTED' || firstErr.message?.includes('timeout');
-        const isNetworkErr = firstErr.message === 'Network Error' || !firstErr.response;
-        if (isTimeout || isNetworkErr) {
-          toast.loading('Đang thử kết nối lại với máy chủ...', { id: 'render-cold' });
-          await new Promise((r) => setTimeout(r, 1500));
-          res = await api.post('/auth/google-firebase', payload, { timeout: 25000 });
-        } else {
-          throw firstErr;
-        }
-      }
+      // Gửi request với timeout 15s (phản hồi nhanh, không để treo giao diện)
+      const res = await api.post('/auth/google-firebase', payload, { timeout: 15000 });
 
       clearTimeout(coldTimer);
       toast.dismiss('render-cold');
@@ -82,7 +68,6 @@ export const AuthProvider = ({ children }) => {
 
     (async () => {
       const pendingGoogle = sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY) === '1';
-      // Xóa ngay lập tức để không bao giờ bị dính cờ redirect cũ làm treo hoặc timeout khi tải lại trang
       sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
 
       if (!pendingGoogle) {
@@ -91,34 +76,23 @@ export const AuthProvider = ({ children }) => {
       }
 
       try {
-        const { getGoogleRedirectResultOnce, waitForFirebaseUser } = await import('../utils/googleAuth');
-        const result = await getGoogleRedirectResultOnce();
+        const { getGoogleRedirectResultOnce } = await import('../utils/googleAuth');
+        const result = await getGoogleRedirectResultOnce().catch(() => null);
         if (cancelled) return;
 
-        let firebaseUser = result?.user || null;
-
+        const firebaseUser = result?.user || null;
         if (!firebaseUser) {
-          firebaseUser = await waitForFirebaseUser();
-        }
-
-        if (!firebaseUser) {
-          sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
           return;
         }
 
         setGoogleRedirectPending(true);
         await loginWithGoogleFirebase(firebaseUser);
-        sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
 
         toast.success(`Xin chào, ${firebaseUser.displayName || firebaseUser.email}! 👋`);
         navigate('/dashboard', { replace: true });
       } catch (err) {
-        console.error('Google redirect sign-in:', err);
-        sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
-
         // Bỏ qua lỗi missing-initial-state do trình duyệt chặn cookie redirect cũ
         if (err.code === 'auth/missing-initial-state' || err.message?.includes('missing initial state')) {
-          console.warn('Redirect state cũ bị mất hoặc trình duyệt chặn cookie. Vui lòng bấm đăng nhập lại.');
           return;
         }
 
