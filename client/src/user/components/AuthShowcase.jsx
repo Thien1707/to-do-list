@@ -9,7 +9,7 @@ import {
 
 export default function AuthShowcase() {
   return (
-    <aside className="auth-showcase" aria-label="Giới thiệu TaskFlow">
+    <aside className="auth-showcase" aria-label="Giới thiệu Hệ thống Quản lý Công việc">
       {/* Top Brand Pill & Slogan */}
       <div className="showcase-header">
         <div className="showcase-badge">
@@ -17,10 +17,10 @@ export default function AuthShowcase() {
         </div>
         <h2 className="showcase-headline">
           Quản lý công việc &amp; <br />
-          <span className="showcase-headline-gradient">tiến độ dự án trực quan</span>
+          <span className="showcase-headline-gradient">tiến độ dự án</span>
         </h2>
         <p className="showcase-subtext">
-          TaskFlow hỗ trợ phân loại nhiệm vụ theo bảng Kanban, theo dõi hạn chót và quản lý tiến độ thực tế cho cá nhân và nhóm.
+          Tổ chức công việc hàng ngày khoa học, phân loại nhiệm vụ theo bảng Kanban trực quan và kiểm soát hạn chót hiệu quả.
         </p>
       </div>
 
@@ -29,7 +29,7 @@ export default function AuthShowcase() {
         <div className="showcase-preview-top">
           <div className="showcase-preview-title">
             <span className="showcase-preview-dot" />
-            <span className="showcase-preview-name">Dự án: Xây dựng ứng dụng TaskFlow</span>
+            <span className="showcase-preview-name">Kế hoạch công việc tuần</span>
           </div>
           <span className="showcase-tag-status">
             Đang thực hiện
@@ -40,7 +40,7 @@ export default function AuthShowcase() {
         <div className="showcase-progress-wrap">
           <div className="showcase-progress-labels">
             <span>Tiến độ nhiệm vụ</span>
-            <strong>3 / 4 hoàn thành (75%)</strong>
+            <strong>3 / 4 công việc hoàn thành (75%)</strong>
           </div>
           <div className="showcase-progress-bar">
             <div className="showcase-progress-fill" style={{ width: '75%' }} />
@@ -51,22 +51,22 @@ export default function AuthShowcase() {
         <div className="showcase-task-list">
           <div className="showcase-task-item done">
             <CheckCircleIcon size={15} className="showcase-task-icon done" />
-            <span className="showcase-task-text">Thiết kế CSDL MySQL &amp; API Backend</span>
+            <span className="showcase-task-text">Lập danh sách công việc và phân công nhiệm vụ</span>
             <span className="showcase-task-badge done">Hoàn thành</span>
           </div>
           <div className="showcase-task-item done">
             <CheckCircleIcon size={15} className="showcase-task-icon done" />
-            <span className="showcase-task-text">Bảng Kanban kéo thả trạng thái công việc</span>
+            <span className="showcase-task-text">Thu thập tài liệu và chuẩn bị nội dung triển khai</span>
             <span className="showcase-task-badge done">Hoàn thành</span>
           </div>
           <div className="showcase-task-item done">
             <CheckCircleIcon size={15} className="showcase-task-icon done" />
-            <span className="showcase-task-text">Đăng nhập tài khoản &amp; Google OAuth</span>
+            <span className="showcase-task-text">Họp đánh giá tiến độ và xử lý các vướng mắc</span>
             <span className="showcase-task-badge done">Hoàn thành</span>
           </div>
           <div className="showcase-task-item in-progress">
             <span className="showcase-task-spinner" />
-            <span className="showcase-task-text">Kiểm thử hệ thống &amp; Báo cáo đồ án</span>
+            <span className="showcase-task-text">Hoàn thiện hồ sơ và gửi duyệt kế hoạch</span>
             <span className="showcase-task-badge progress">Đang làm</span>
           </div>
         </div>
@@ -74,10 +74,10 @@ export default function AuthShowcase() {
         {/* Realistic Card Bottom Info */}
         <div className="showcase-preview-footer">
           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            📁 Danh mục: <strong>Đồ án tốt nghiệp</strong>
+            👥 Phụ trách: <strong>Nhóm dự án</strong>
           </div>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            📌 Trạng thái: <span style={{ color: '#10b981', fontWeight: 600 }}>Đang hoạt động</span>
+            ⏰ Hạn chót: <strong>Thứ Sáu tuần này</strong>
           </div>
         </div>
       </div>
@@ -89,18 +89,8 @@ export default function AuthShowcase() {
             <FolderKanbanIcon size={18} />
           </div>
           <div className="showcase-feature-body">
-            <h4>Bảng Kanban trực quan</h4>
-            <p>Phân loại công việc theo các cột Cần làm, Đang làm và Hoàn thành.</p>
-          </div>
-        </div>
-
-        <div className="showcase-feature-item">
-          <div className="showcase-feature-icon icon-chart">
-            <BarChartIcon size={18} />
-          </div>
-          <div className="showcase-feature-body">
-            <h4>Thống kê tiến độ</h4>
-            <p>Đo lường số lượng công việc đã hoàn thành và tiến độ tổng thể.</p>
+            <h4>Bảng Kanban công việc</h4>
+            <p>Phân loại nhiệm vụ rõ ràng theo các cột Cần làm, Đang làm và Hoàn thành.</p>
           </div>
         </div>
 
@@ -109,8 +99,18 @@ export default function AuthShowcase() {
             <BellIcon size={18} />
           </div>
           <div className="showcase-feature-body">
-            <h4>Theo dõi hạn chót</h4>
-            <p>Quản lý ngày hết hạn (due date) và mức độ ưu tiên của từng nhiệm vụ.</p>
+            <h4>Hạn chót &amp; Mức ưu tiên</h4>
+            <p>Thiết lập ngày hết hạn và đánh dấu mức độ ưu tiên để không bỏ sót việc quan trọng.</p>
+          </div>
+        </div>
+
+        <div className="showcase-feature-item">
+          <div className="showcase-feature-icon icon-chart">
+            <BarChartIcon size={18} />
+          </div>
+          <div className="showcase-feature-body">
+            <h4>Theo dõi tiến độ</h4>
+            <p>Nắm bắt tỷ lệ hoàn thành công việc và khối lượng nhiệm vụ trực quan, chính xác.</p>
           </div>
         </div>
 
@@ -119,8 +119,8 @@ export default function AuthShowcase() {
             <ShieldCheckIcon size={18} />
           </div>
           <div className="showcase-feature-body">
-            <h4>Phân quyền hệ thống</h4>
-            <p>Tách biệt rõ ràng quyền hạn giữa Quản trị viên (Admin) và Người dùng.</p>
+            <h4>Quản lý &amp; Phân quyền</h4>
+            <p>Hỗ trợ làm việc cá nhân hoặc theo nhóm với phân quyền thành viên và quản trị viên.</p>
           </div>
         </div>
       </div>
