@@ -229,14 +229,6 @@ exports.googleFirebaseLogin = async (req, res) => {
 
     let user = await User.findOne({ where: { email: verifiedEmail } });
 
-    // Security check: Block unauthorized Admin takeover via Google OAuth
-    if (user && user.role === 'admin' && !user.google_id) {
-      return res.status(403).json({
-        success: false,
-        message: 'Tài khoản Quản trị viên (Admin) không được phép đăng nhập qua cổng này vì lý do bảo mật',
-      });
-    }
-
     if (user) {
       const updates = {};
       if (!user.google_id && verifiedGoogleId) updates.google_id = verifiedGoogleId;
