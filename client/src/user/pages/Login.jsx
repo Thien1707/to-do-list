@@ -59,9 +59,13 @@ export default function Login() {
 
     setLoading(true);
     try {
-      await login(form.email.trim(), form.password);
+      const res = await login(form.email.trim(), form.password);
       toast.success('Đăng nhập thành công!');
-      navigate('/dashboard');
+      if (res?.data?.user?.role === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
       let msg = err.response?.data?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại';
       if (err.response?.status === 404) {
@@ -84,9 +88,13 @@ export default function Login() {
     try {
       const result = await startGoogleSignIn();
       if (!result?.user) return;
-      await loginWithGoogleFirebase(result.user);
+      const res = await loginWithGoogleFirebase(result.user);
       toast.success(`Xin chào, ${result.user.displayName || result.user.email}! 👋`);
-      navigate('/dashboard', { replace: true });
+      if (res?.data?.user?.role === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
       console.error('Google Sign-in error:', err);
       if (err.response?.status === 404) {

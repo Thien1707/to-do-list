@@ -106,9 +106,13 @@ export default function Register() {
     try {
       const result = await startGoogleSignIn();
       if (!result?.user) return;
-      await loginWithGoogleFirebase(result.user);
+      const res = await loginWithGoogleFirebase(result.user);
       toast.success(`Chào mừng, ${result.user.displayName || result.user.email}! 👋`);
-      navigate('/dashboard', { replace: true });
+      if (res?.data?.user?.role === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
       console.error('Google Sign-in error:', err);
       if (err.response?.status === 404) {
