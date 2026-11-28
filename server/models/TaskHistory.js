@@ -14,6 +14,9 @@ const TaskHistory = sequelize.define('TaskHistory', {
 }, {
   tableName: 'task_histories',
   updatedAt: false,
+  indexes: [
+    { name: 'idx_task_histories_task_id', fields: ['task_id'] },
+  ],
 });
 
 module.exports = TaskHistory;

@@ -96,6 +96,25 @@ async function ensureSchema(sequelize) {
       } catch (_) {}
     }
   }
+
+  // Tối ưu hóa hiệu năng truy vấn cơ sở dữ liệu: Tự động đánh chỉ mục (B-Tree Indexes)
+  const addIndexSafe = async (table, fields, indexName) => {
+    try {
+      if (await tableExists(qi, table)) {
+        await qi.addIndex(table, fields, { name: indexName });
+      }
+    } catch (_) {
+      // Chỉ mục đã tồn tại, bỏ qua an toàn
+    }
+  };
+
+  await addIndexSafe('tasks', ['user_id'], 'idx_tasks_user_id');
+  await addIndexSafe('tasks', ['status'], 'idx_tasks_status');
+  await addIndexSafe('tasks', ['due_date'], 'idx_tasks_due_date');
+  await addIndexSafe('tasks', ['user_id', 'status'], 'idx_tasks_user_status');
+  await addIndexSafe('comments', ['task_id'], 'idx_comments_task_id');
+  await addIndexSafe('task_histories', ['task_id'], 'idx_task_histories_task_id');
+  await addIndexSafe('projects', ['owner_id'], 'idx_projects_owner_id');
 }
 
 module.exports = { ensureSchema };

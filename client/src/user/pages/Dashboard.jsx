@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import toast from 'react-hot-toast';
-import confetti from 'canvas-confetti';
 import Sidebar from '../components/Sidebar';
 import TaskModal from '../components/TaskModal';
 import TaskHistoryModal from '../components/TaskHistoryModal';
@@ -380,14 +379,19 @@ export default function Dashboard() {
     fetchAll();
   }, [fetchAll]);
 
-  // Celebrate with confetti
-  const triggerCelebration = () => {
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ['#4f46e5', '#10b981', '#f59e0b', '#3b82f6', '#ec4899'],
-    });
+  // Celebrate with confetti (Tải động theo yêu cầu để tăng tốc độ nạp trang ban đầu)
+  const triggerCelebration = async () => {
+    try {
+      const { default: confetti } = await import('canvas-confetti');
+      confetti({
+        particleCount: 80,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#4f46e5', '#10b981', '#f59e0b', '#3b82f6', '#ec4899'],
+      });
+    } catch {
+      // Non-critical animation fallback
+    }
   };
 
   const handleDelete = (id) => {

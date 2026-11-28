@@ -109,6 +109,8 @@ app.use('/uploads', (req, res, next) => {
 }, express.static(path.join(__dirname, 'uploads'), {
   dotfiles: 'ignore',
   index: false,
+  maxAge: '7d',
+  etag: true,
 }));
 
 // Swagger — chỉ bật khi dev để giảm thời gian khởi động production
