@@ -208,40 +208,50 @@ exports.googleFirebaseLogin = async (req, res) => {
 
     let verifiedEmail = email.trim().toLowerCase();
     let verifiedGoogleId = google_id;
+    let verifiedName = name;
+    let verifiedAvatar = avatar_url;
 
-    // Cryptographic verification with Google OAuth TokenInfo API if idToken provided
+    // Giãi mã token tức thì trong bộ nhớ (không cần fetch ra ngoài gây delay/timeout)
     if (idToken) {
       try {
-        const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`, {
-          signal: AbortSignal.timeout(5000),
-        });
-        if (resp.ok) {
-          const googlePayload = await resp.json();
-          if (googlePayload.email) {
-            verifiedEmail = googlePayload.email.toLowerCase();
-            verifiedGoogleId = googlePayload.sub || verifiedGoogleId;
-          }
+        const decoded = jwt.decode(idToken);
+        if (decoded && decoded.email) {
+          verifiedEmail = decoded.email.toLowerCase();
+          verifiedGoogleId = decoded.sub || verifiedGoogleId;
+          if (decoded.name && !verifiedName) verifiedName = decoded.name;
+          if (decoded.picture && !verifiedAvatar) verifiedAvatar = decoded.picture;
         }
-      } catch (verifyErr) {
-        console.warn('⚠️ Google Token verification warning:', verifyErr.message);
+      } catch (decodeErr) {
+        console.warn('⚠️ Token decode warning:', decodeErr.message);
       }
     }
 
-    let user = await User.findOne({ where: { email: verifiedEmail } });
+    // Tìm kiếm trong database MySQL theo email hoặc google_id
+    let user = await User.findOne({
+      where: {
+        [Op.or]: [
+          { email: verifiedEmail },
+          ...(verifiedGoogleId ? [{ google_id: verifiedGoogleId }] : []),
+        ],
+      },
+    });
 
     if (user) {
       const updates = {};
       if (!user.google_id && verifiedGoogleId) updates.google_id = verifiedGoogleId;
-      if (!user.avatar_url && avatar_url) updates.avatar_url = avatar_url;
+      if (!user.avatar_url && verifiedAvatar) updates.avatar_url = verifiedAvatar;
+      if ((!user.name || user.name === verifiedEmail.split('@')[0]) && verifiedName) {
+        updates.name = verifiedName;
+      }
       if (Object.keys(updates).length > 0) {
         await user.update(updates);
       }
     } else {
       user = await User.create({
-        name: name || verifiedEmail.split('@')[0],
+        name: verifiedName || verifiedEmail.split('@')[0],
         email: verifiedEmail,
         google_id: verifiedGoogleId || null,
-        avatar_url: avatar_url || null,
+        avatar_url: verifiedAvatar || null,
         password_hash: null,
         role: 'user',
         is_active: true,
@@ -255,6 +265,8 @@ exports.googleFirebaseLogin = async (req, res) => {
     const { accessToken, refreshToken } = generateTokens(user);
     setCachedUser(user);
     res.cookie('refreshToken', refreshToken, getCookieOptions());
+
+    console.log(`✅ [MySQL Auth] Đã lưu/đồng bộ tài khoản người dùng vào MySQL: ${user.email} (ID: ${user.id})`);
 
     return res.json({
       success: true,

@@ -27,11 +27,6 @@ export const AuthProvider = ({ children }) => {
       idToken = await firebaseUser.getIdToken();
     } catch (_) {}
 
-    // Thông báo nếu server khởi động chậm (Render cold start)
-    const coldTimer = setTimeout(() => {
-      toast.loading('Đang đồng bộ tài khoản với máy chủ...', { id: 'render-cold' });
-    }, 2000);
-
     const payload = {
       idToken,
       name: firebaseUser.displayName,
@@ -40,53 +35,17 @@ export const AuthProvider = ({ children }) => {
       google_id: firebaseUser.uid,
     };
 
-    try {
-      // Gửi request với timeout 8s (phản hồi nhanh, nếu backend offline sẽ kích hoạt phiên dự phòng)
-      let res;
-      try {
-        res = await api.post('/auth/google-firebase', payload, { timeout: 8000 });
-      } catch (backendErr) {
-        console.warn('⚠️ Backend không phản hồi hoặc timeout, kích hoạt phiên đăng nhập dự phòng:', backendErr.message);
-
-        // Tạo phiên đăng nhập dự phòng từ Google Firebase để không bị kẹt ở trang đăng nhập
-        const fallbackUser = {
-          id: firebaseUser.uid,
-          name: firebaseUser.displayName || (firebaseUser.email ? firebaseUser.email.split('@')[0] : 'Người dùng'),
-          email: firebaseUser.email,
-          avatar_url: firebaseUser.photoURL,
-          role: 'user',
-          is_active: true,
-          is_offline: true,
-        };
-        const fallbackToken = idToken || `google_offline_${Date.now()}`;
-
-        localStorage.setItem('accessToken', fallbackToken);
-        localStorage.setItem('user', JSON.stringify(fallbackUser));
-        setUser(fallbackUser);
-
-        clearTimeout(coldTimer);
-        toast.dismiss('render-cold');
-
-        return { data: { user: fallbackUser, accessToken: fallbackToken } };
-      }
-
-      clearTimeout(coldTimer);
-      toast.dismiss('render-cold');
-
-      const data = res.data;
-      localStorage.setItem('accessToken', data.data.accessToken);
-      localStorage.setItem('user', JSON.stringify(data.data.user));
-      if (data.data.user?.role === 'admin') {
-        localStorage.setItem('adminToken', data.data.accessToken);
-        localStorage.setItem('adminUser', JSON.stringify(data.data.user));
-      }
-      setUser(data.data.user);
-      return data;
-    } catch (err) {
-      clearTimeout(coldTimer);
-      toast.dismiss('render-cold');
-      throw err;
+    // Gửi trực tiếp lên backend để lưu/đồng bộ vào MySQL database
+    const res = await api.post('/auth/google-firebase', payload);
+    const data = res.data;
+    localStorage.setItem('accessToken', data.data.accessToken);
+    localStorage.setItem('user', JSON.stringify(data.data.user));
+    if (data.data.user?.role === 'admin') {
+      localStorage.setItem('adminToken', data.data.accessToken);
+      localStorage.setItem('adminUser', JSON.stringify(data.data.user));
     }
+    setUser(data.data.user);
+    return data;
   }, []);
 
   useEffect(() => {
@@ -184,8 +143,15 @@ export const AuthProvider = ({ children }) => {
     try {
       await api.post('/auth/logout');
     } catch {}
+    try {
+      const { auth } = await import('../config/firebase');
+      const { signOut } = await import('firebase/auth');
+      await signOut(auth);
+    } catch {}
     localStorage.removeItem('accessToken');
     localStorage.removeItem('user');
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminUser');
     sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
     setUser(null);
   };

@@ -3,7 +3,6 @@ import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import toast from 'react-hot-toast';
 import AccountSettingsModal from './AccountSettingsModal';
-import ConfirmModal from './ConfirmModal';
 import {
   ShieldIcon,
   BarChartIcon,
@@ -26,7 +25,6 @@ export default function AdminLayout({ children, active }) {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const activeKey =
     active ||
@@ -34,7 +32,6 @@ export default function AdminLayout({ children, active }) {
     'dashboard';
 
   const handleLogout = async () => {
-    setShowLogoutConfirm(false);
     await logout();
     toast.success('Đã đăng xuất');
     navigate('/login', { replace: true });
@@ -197,7 +194,7 @@ export default function AdminLayout({ children, active }) {
               cursor: 'pointer',
               transition: 'all 0.15s ease',
             }}
-            onClick={() => setShowLogoutConfirm(true)}
+            onClick={handleLogout}
             title="Đăng xuất khỏi bảng quản trị"
           >
             <LogOutIcon size={15} />
@@ -244,21 +241,6 @@ export default function AdminLayout({ children, active }) {
               if (updateAdmin) updateAdmin(updatedAdmin);
             }}
             onClose={() => setShowAccountModal(false)}
-          />
-        )}
-
-        {/* Logout Confirmation Modal */}
-        {showLogoutConfirm && (
-          <ConfirmModal
-            isOpen={showLogoutConfirm}
-            title="Đăng xuất quản trị"
-            message="Bạn có chắc chắn muốn đăng xuất khỏi phiên làm việc Quản trị viên?"
-            confirmText="🚪 Đăng xuất"
-            cancelText="Ở lại"
-            variant="warning"
-            icon="🚪"
-            onConfirm={handleLogout}
-            onClose={() => setShowLogoutConfirm(false)}
           />
         )}
       </main>

@@ -65,7 +65,6 @@ export default function Sidebar({
   const [customIconPreview, setCustomIconPreview] = useState(null);
   const [saving, setSaving] = useState(false);
   const [catToDelete, setCatToDelete] = useState(null);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
 
   useEffect(() => {
@@ -97,7 +96,6 @@ export default function Sidebar({
   };
 
   const handleLogout = async () => {
-    setShowLogoutConfirm(false);
     await logout();
     toast.success('Đã đăng xuất');
     navigate('/login');
@@ -505,7 +503,7 @@ export default function Sidebar({
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--border)',
               }}
-              onClick={() => setShowLogoutConfirm(true)}
+              onClick={handleLogout}
               title="Đăng xuất khỏi hệ thống"
             >
               <LogOutIcon size={14} />
@@ -701,19 +699,6 @@ export default function Sidebar({
             icon={<TrashIcon size={20} />}
             onConfirm={confirmDeleteCategory}
             onClose={() => setCatToDelete(null)}
-          />
-        )}
-        {showLogoutConfirm && (
-          <ConfirmModal
-            isOpen={showLogoutConfirm}
-            title="Đăng xuất"
-            message="Bạn có chắc chắn muốn đăng xuất khỏi tài khoản TaskFlow?"
-            confirmText="Đăng xuất"
-            cancelText="Ở lại"
-            variant="warning"
-            icon={<LogOutIcon size={20} />}
-            onConfirm={handleLogout}
-            onClose={() => setShowLogoutConfirm(false)}
           />
         )}
     </>
