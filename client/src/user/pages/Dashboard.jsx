@@ -16,7 +16,6 @@ import {
   ZapIcon,
   CheckCircleIcon,
   BarChartIcon,
-  FlameIcon,
   CalendarIcon,
   PlusIcon,
   SearchIcon,
@@ -635,22 +634,6 @@ export default function Dashboard() {
           </div>
 
           <div className="header-actions">
-            {/* Streak Counter Badge in Header */}
-            <div
-              className="streak-badge-header"
-              onClick={() => setShowStatsModal(true)}
-              title={
-                stats.streak_active_today
-                  ? `Chuỗi ${streak} ngày — Hôm nay đã giữ lửa (${stats.today_completed || 1} nhiệm vụ xong)`
-                  : streak > 0
-                    ? `Chuỗi ${streak} ngày — Hoàn thành 1 nhiệm vụ hôm nay để giữ chuỗi!`
-                    : 'Hoàn thành 1 nhiệm vụ hôm nay để bắt đầu chuỗi ngày!'
-              }
-            >
-              <FlameIcon size={16} fill={stats.streak_active_today ? 'currentColor' : 'none'} />
-              <span style={{ fontWeight: 700, fontSize: '0.84rem' }}>{streak} ngày</span>
-            </div>
-
             {/* Task Date History Button */}
             <button
               className="btn btn-ghost btn-sm"
