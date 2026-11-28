@@ -49,7 +49,7 @@ export async function startGoogleSignIn() {
 }
 
 /** Sau redirect, đôi khi getRedirectResult null nhưng auth.currentUser đã có. */
-export function waitForFirebaseUser(timeoutMs = 10000) {
+export function waitForFirebaseUser(timeoutMs = 3500) {
   if (auth.currentUser) {
     return Promise.resolve(auth.currentUser);
   }

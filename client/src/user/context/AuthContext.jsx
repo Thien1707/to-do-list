@@ -82,6 +82,8 @@ export const AuthProvider = ({ children }) => {
 
     (async () => {
       const pendingGoogle = sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY) === '1';
+      // Xóa ngay lập tức để không bao giờ bị dính cờ redirect cũ làm treo hoặc timeout khi tải lại trang
+      sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
 
       if (!pendingGoogle) {
         setBootstrapping(false);

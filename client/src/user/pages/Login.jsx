@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
@@ -21,6 +21,11 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const { login, loginWithGoogleFirebase } = useAuth();
   const navigate = useNavigate();
+
+  // Dọn dẹp cờ redirect cũ (nếu có) khi mở trang đăng nhập để tránh treo
+  useEffect(() => {
+    sessionStorage.removeItem('taskflow_google_redirect_pending');
+  }, []);
 
   const validate = () => {
     const errs = {};

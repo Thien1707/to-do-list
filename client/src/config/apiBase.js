@@ -28,7 +28,7 @@ export function createApiClient() {
   const instance = axios.create({
     baseURL: origin || undefined,
     withCredentials: true,
-    timeout: 60000, // 60s: Đủ thời gian cho Render free-tier cold start (thường mất 30-50s)
+    timeout: 25000, // 25s: Thời gian chờ tối đa, phản hồi nhanh chóng và không để treo trình duyệt
   });
 
   instance.interceptors.request.use((config) => {
