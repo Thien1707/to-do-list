@@ -88,11 +88,19 @@ export default function Register() {
       toast.success('Đăng ký tài khoản thành công!');
       navigate('/dashboard');
     } catch (err) {
-      let msg = err.response?.data?.message || 'Đăng ký thất bại. Vui lòng thử lại';
-      if (err.response?.status === 404) {
-        msg = 'API backend 404 — kiểm tra RENDER_API_ORIGIN trên Vercel (URL Render đúng) rồi redeploy.';
+      let msg = err.response?.data?.message;
+      if (!msg) {
+        if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+          msg = 'Hết thời gian chờ kết nối máy chủ backend. Nếu đang chạy online, máy chủ Render có thể chưa bật.';
+        } else if (err.response?.status === 404) {
+          msg = 'Không tìm thấy API backend (404). Hãy kiểm tra URL Render trên Vercel.';
+        } else if (err.message === 'Network Error' || !err.response) {
+          msg = 'Không thể kết nối đến máy chủ backend. Hãy đảm bảo backend đang chạy (hoặc thử trên http://localhost:5173).';
+        } else {
+          msg = 'Đăng ký thất bại. Vui lòng thử lại';
+        }
       }
-      toast.error(msg, { duration: err.response?.status === 404 ? 8000 : 4000 });
+      toast.error(msg, { duration: 6000 });
       if (msg.toLowerCase().includes('email')) {
         setErrors(prev => ({ ...prev, email: msg }));
       }

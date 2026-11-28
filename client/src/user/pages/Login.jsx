@@ -67,12 +67,19 @@ export default function Login() {
         navigate('/dashboard', { replace: true });
       }
     } catch (err) {
-      let msg = err.response?.data?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại';
-      if (err.response?.status === 404) {
-        msg =
-          'API backend trả 404. Trên Vercel đặt RENDER_API_ORIGIN = URL Render (vd https://xxx.onrender.com) rồi redeploy.';
+      let msg = err.response?.data?.message;
+      if (!msg) {
+        if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+          msg = 'Hết thời gian chờ kết nối máy chủ backend. Nếu đang chạy online, máy chủ Render có thể chưa bật.';
+        } else if (err.response?.status === 404) {
+          msg = 'Không tìm thấy API backend (404). Hãy kiểm tra URL Render trên Vercel.';
+        } else if (err.message === 'Network Error' || !err.response) {
+          msg = 'Không thể kết nối đến máy chủ backend. Hãy đảm bảo backend đang chạy (hoặc thử trên http://localhost:5173).';
+        } else {
+          msg = 'Đăng nhập thất bại. Vui lòng kiểm tra lại email và mật khẩu.';
+        }
       }
-      toast.error(msg, { duration: err.response?.status === 404 ? 8000 : 4000 });
+      toast.error(msg, { duration: 6000 });
       if (msg.toLowerCase().includes('email') || msg.toLowerCase().includes('tài khoản')) {
         setErrors(prev => ({ ...prev, email: msg }));
       } else if (msg.toLowerCase().includes('mật khẩu')) {
