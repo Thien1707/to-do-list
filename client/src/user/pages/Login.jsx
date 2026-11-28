@@ -104,14 +104,16 @@ export default function Login() {
         return;
       }
       if (err.code === 'auth/popup-closed-by-user') {
-        toast('Đã đóng cửa sổ đăng nhập Google (hoặc thử lại — production dùng chuyển hướng Google)');
+        toast('Đã đóng cửa sổ đăng nhập Google');
       } else if (err.code === 'auth/cancelled-popup-request') {
         // popup request cancelled
+      } else if (err.code === 'auth/popup-blocked') {
+        toast.error('Trình duyệt đang chặn cửa sổ Popup. Vui lòng cho phép popup để đăng nhập Google nhanh chóng.');
       } else if (err.code === 'auth/operation-not-allowed' || err.code === 'auth/configuration-not-found') {
         toast.error('Chưa bật Google Provider trên Firebase! Hãy vào Firebase Console > Authentication > Sign-in method > Bật Google.', { duration: 6000 });
       } else if (err.code === 'auth/unauthorized-domain') {
         toast.error(
-          'Domain Vercel chưa có trong Firebase (project datt-04 → Authentication → Authorized domains).',
+          'Domain hiện tại chưa có trong danh sách cho phép của Firebase (Firebase Console → Authentication → Authorized domains).',
           { duration: 7000 }
         );
       } else {

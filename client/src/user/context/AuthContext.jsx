@@ -29,8 +29,8 @@ export const AuthProvider = ({ children }) => {
 
     // Thông báo nếu server khởi động chậm (Render cold start)
     const coldTimer = setTimeout(() => {
-      toast.loading('Máy chủ Render đang khởi động lại (thường mất 30-50s), vui lòng đợi...', { id: 'render-cold' });
-    }, 3500);
+      toast.loading('Đang đồng bộ tài khoản với máy chủ...', { id: 'render-cold' });
+    }, 2500);
 
     try {
       const payload = {
@@ -41,18 +41,18 @@ export const AuthProvider = ({ children }) => {
         google_id: firebaseUser.uid,
       };
 
-      // Gửi request với timeout 90s cho Render cold start
+      // Gửi request với timeout 25s (tránh treo 90s)
       let res;
       try {
-        res = await api.post('/auth/google-firebase', payload, { timeout: 90000 });
+        res = await api.post('/auth/google-firebase', payload, { timeout: 25000 });
       } catch (firstErr) {
         // Tự động thử lại 1 lần nếu gặp timeout / network error (do server vừa boot xong)
         const isTimeout = firstErr.code === 'ECONNABORTED' || firstErr.message?.includes('timeout');
         const isNetworkErr = firstErr.message === 'Network Error' || !firstErr.response;
         if (isTimeout || isNetworkErr) {
           toast.loading('Đang thử kết nối lại với máy chủ...', { id: 'render-cold' });
-          await new Promise((r) => setTimeout(r, 2000));
-          res = await api.post('/auth/google-firebase', payload, { timeout: 90000 });
+          await new Promise((r) => setTimeout(r, 1500));
+          res = await api.post('/auth/google-firebase', payload, { timeout: 25000 });
         } else {
           throw firstErr;
         }
@@ -113,6 +113,13 @@ export const AuthProvider = ({ children }) => {
       } catch (err) {
         console.error('Google redirect sign-in:', err);
         sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+
+        // Bỏ qua lỗi missing-initial-state do trình duyệt chặn cookie redirect cũ
+        if (err.code === 'auth/missing-initial-state' || err.message?.includes('missing initial state')) {
+          console.warn('Redirect state cũ bị mất hoặc trình duyệt chặn cookie. Vui lòng bấm đăng nhập lại.');
+          return;
+        }
+
         const isTimeout = err.code === 'ECONNABORTED' || err.message?.includes('timeout');
         const isNetworkErr = err.message === 'Network Error' || !err.response;
 
