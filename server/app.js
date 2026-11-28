@@ -139,8 +139,20 @@ app.use((req, res) => res.status(404).json({ success: false, message: 'Endpoint 
 
 // Safe Global Error Handler (Prevents CWE-209 Information Leakage)
 app.use((err, req, res, next) => {
-  console.error('❌ Internal Server Error:', err);
-  const status = err.status || (err.name === 'UnauthorizedError' ? 401 : 500);
+  // Xử lý lỗi client gửi JSON sai cú pháp (400 Bad Request) - không ghi nhầm thành Internal Server Error
+  if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400) && 'body' in err) {
+    return res.status(400).json({
+      success: false,
+      message: 'Dữ liệu gửi lên không đúng định dạng JSON hợp lệ.',
+    });
+  }
+
+  const status = err.status || err.statusCode || (err.name === 'UnauthorizedError' ? 401 : 500);
+  if (status >= 500) {
+    console.error('❌ Internal Server Error:', err);
+  } else {
+    console.warn(`⚠️ Client Request Error [${status}]:`, err.message);
+  }
   const message = status < 500 ? (err.message || 'Yêu cầu không hợp lệ') : 'Đã có lỗi xảy ra trên hệ thống. Vui lòng thử lại sau.';
   res.status(status).json({ success: false, message });
 });
