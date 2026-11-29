@@ -20,20 +20,26 @@ function isLocalDevHost() {
 }
 
 export function useGooglePopup() {
-  return isLocalDevHost() && import.meta.env.VITE_GOOGLE_SIGNIN_POPUP !== 'false';
+  return import.meta.env.VITE_GOOGLE_SIGNIN_REDIRECT !== 'true';
 }
 
 export async function startGoogleSignIn() {
+  // Luôn dùng signInWithPopup trên cả Vercel và Local:
+  // 1. Phản hồi tức thì trong 1 giây, người dùng không phải chờ đợi
+  // 2. Không reload lại trang, không bị mất trạng thái
+  // 3. Tránh hoàn toàn lỗi 'Unable to process request due to missing initial state'
+  // 4. Tránh lỗi 'ERR_BLOCKED_BY_CLIENT' do tiện ích chặn quảng cáo trên trình duyệt
   if (useGooglePopup()) {
-    return signInWithPopup(auth, googleProvider);
+    return await signInWithPopup(auth, googleProvider);
   }
+
   sessionStorage.setItem(GOOGLE_REDIRECT_PENDING_KEY, '1');
   await signInWithRedirect(auth, googleProvider);
   return null;
 }
 
 /** Sau redirect, đôi khi getRedirectResult null nhưng auth.currentUser đã có. */
-export function waitForFirebaseUser(timeoutMs = 10000) {
+export function waitForFirebaseUser(timeoutMs = 3500) {
   if (auth.currentUser) {
     return Promise.resolve(auth.currentUser);
   }

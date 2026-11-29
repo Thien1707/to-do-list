@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import toast from 'react-hot-toast';
-import confetti from 'canvas-confetti';
 import Sidebar from '../components/Sidebar';
 import TaskModal from '../components/TaskModal';
 import TaskHistoryModal from '../components/TaskHistoryModal';
@@ -16,7 +15,6 @@ import {
   ZapIcon,
   CheckCircleIcon,
   BarChartIcon,
-  FlameIcon,
   CalendarIcon,
   PlusIcon,
   SearchIcon,
@@ -381,14 +379,19 @@ export default function Dashboard() {
     fetchAll();
   }, [fetchAll]);
 
-  // Celebrate with confetti
-  const triggerCelebration = () => {
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ['#4f46e5', '#10b981', '#f59e0b', '#3b82f6', '#ec4899'],
-    });
+  // Celebrate with confetti (Tải động theo yêu cầu để tăng tốc độ nạp trang ban đầu)
+  const triggerCelebration = async () => {
+    try {
+      const { default: confetti } = await import('canvas-confetti');
+      confetti({
+        particleCount: 80,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#4f46e5', '#10b981', '#f59e0b', '#3b82f6', '#ec4899'],
+      });
+    } catch {
+      // Non-critical animation fallback
+    }
   };
 
   const handleDelete = (id) => {
@@ -635,22 +638,6 @@ export default function Dashboard() {
           </div>
 
           <div className="header-actions">
-            {/* Streak Counter Badge in Header */}
-            <div
-              className="streak-badge-header"
-              onClick={() => setShowStatsModal(true)}
-              title={
-                stats.streak_active_today
-                  ? `Chuỗi ${streak} ngày — Hôm nay đã giữ lửa (${stats.today_completed || 1} nhiệm vụ xong)`
-                  : streak > 0
-                    ? `Chuỗi ${streak} ngày — Hoàn thành 1 nhiệm vụ hôm nay để giữ chuỗi!`
-                    : 'Hoàn thành 1 nhiệm vụ hôm nay để bắt đầu chuỗi ngày!'
-              }
-            >
-              <FlameIcon size={16} fill={stats.streak_active_today ? 'currentColor' : 'none'} />
-              <span style={{ fontWeight: 700, fontSize: '0.84rem' }}>{streak} ngày</span>
-            </div>
-
             {/* Task Date History Button */}
             <button
               className="btn btn-ghost btn-sm"

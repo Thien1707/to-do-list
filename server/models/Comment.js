@@ -9,6 +9,10 @@ const Comment = sequelize.define('Comment', {
   content: { type: DataTypes.TEXT, allowNull: false },
 }, {
   tableName: 'comments',
+  indexes: [
+    { name: 'idx_comments_task_id', fields: ['task_id'] },
+    { name: 'idx_comments_user_id', fields: ['user_id'] },
+  ],
 });
 
 module.exports = Comment;

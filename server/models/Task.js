@@ -32,6 +32,14 @@ const Task = sequelize.define('Task', {
   completed_at: { type: DataTypes.DATE, allowNull: true },
 }, {
   tableName: 'tasks',
+  indexes: [
+    { name: 'idx_tasks_user_id', fields: ['user_id'] },
+    { name: 'idx_tasks_status', fields: ['status'] },
+    { name: 'idx_tasks_project_id', fields: ['project_id'] },
+    { name: 'idx_tasks_due_date', fields: ['due_date'] },
+    { name: 'idx_tasks_user_status', fields: ['user_id', 'status'] },
+    { name: 'idx_tasks_user_due', fields: ['user_id', 'due_date'] },
+  ],
   hooks: {
     beforeCreate: (task) => {
       if (task.status === 'done' && !task.completed_at) {

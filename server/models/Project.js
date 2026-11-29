@@ -16,6 +16,10 @@ const Project = sequelize.define('Project', {
   },
 }, {
   tableName: 'projects',
+  indexes: [
+    { name: 'idx_projects_owner_id', fields: ['owner_id'] },
+    { name: 'idx_projects_status', fields: ['status'] },
+  ],
 });
 
 module.exports = Project;

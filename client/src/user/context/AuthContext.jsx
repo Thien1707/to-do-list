@@ -18,7 +18,7 @@ function readStoredUser() {
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const [user, setUser] = useState(() => readStoredUser());
-  const [bootstrapping, setBootstrapping] = useState(true);
+  const [bootstrapping, setBootstrapping] = useState(false);
   const [googleRedirectPending, setGoogleRedirectPending] = useState(false);
 
   const loginWithGoogleFirebase = useCallback(async (firebaseUser) => {
@@ -26,13 +26,18 @@ export const AuthProvider = ({ children }) => {
     try {
       idToken = await firebaseUser.getIdToken();
     } catch (_) {}
-    const { data } = await api.post('/auth/google-firebase', {
+
+    const payload = {
       idToken,
       name: firebaseUser.displayName,
       email: firebaseUser.email,
       avatar_url: firebaseUser.photoURL,
       google_id: firebaseUser.uid,
-    });
+    };
+
+    // Gửi trực tiếp lên backend để lưu/đồng bộ vào MySQL database
+    const res = await api.post('/auth/google-firebase', payload);
+    const data = res.data;
     localStorage.setItem('accessToken', data.data.accessToken);
     localStorage.setItem('user', JSON.stringify(data.data.user));
     if (data.data.user?.role === 'admin') {
@@ -48,6 +53,7 @@ export const AuthProvider = ({ children }) => {
 
     (async () => {
       const pendingGoogle = sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY) === '1';
+      sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
 
       if (!pendingGoogle) {
         setBootstrapping(false);
@@ -55,34 +61,43 @@ export const AuthProvider = ({ children }) => {
       }
 
       try {
-        const { getGoogleRedirectResultOnce, waitForFirebaseUser } = await import('../utils/googleAuth');
-        const result = await getGoogleRedirectResultOnce();
+        const { getGoogleRedirectResultOnce } = await import('../utils/googleAuth');
+        const result = await getGoogleRedirectResultOnce().catch(() => null);
         if (cancelled) return;
 
-        let firebaseUser = result?.user || null;
-
+        const firebaseUser = result?.user || null;
         if (!firebaseUser) {
-          firebaseUser = await waitForFirebaseUser();
-        }
-
-        if (!firebaseUser) {
-          sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
           return;
         }
 
         setGoogleRedirectPending(true);
         await loginWithGoogleFirebase(firebaseUser);
-        sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
 
         toast.success(`Xin chào, ${firebaseUser.displayName || firebaseUser.email}! 👋`);
         navigate('/dashboard', { replace: true });
       } catch (err) {
-        console.error('Google redirect sign-in:', err);
-        sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+        // Bỏ qua lỗi missing-initial-state do trình duyệt chặn cookie redirect cũ
+        if (err.code === 'auth/missing-initial-state' || err.message?.includes('missing initial state')) {
+          return;
+        }
+
+        const isTimeout = err.code === 'ECONNABORTED' || err.message?.includes('timeout');
+        const isNetworkErr = err.message === 'Network Error' || !err.response;
+
         if (err.response?.status === 404) {
           toast.error(
-            'Đăng nhập Google OK nhưng backend trả 404. Cấu hình RENDER_API_ORIGIN (URL Render) trên Vercel.',
-            { duration: 9000 }
+            'Lỗi 404: Không kết nối được backend. Hãy kiểm tra URL Render hoặc biến môi trường RENDER_API_ORIGIN trên Vercel.',
+            { duration: 10000 }
+          );
+        } else if (isTimeout) {
+          toast.error(
+            'Hết thời gian chờ kết nối tới máy chủ (Timeout). Máy chủ Render có thể đang ở chế độ ngủ (Sleep) hoặc URL backend chưa đúng. Vui lòng thử đăng nhập lại!',
+            { duration: 10000 }
+          );
+        } else if (isNetworkErr) {
+          toast.error(
+            'Không thể kết nối đến máy chủ backend (Network Error). Hãy kiểm tra xem backend trên Render có đang hoạt động không.',
+            { duration: 10000 }
           );
         } else {
           toast.error(
@@ -128,8 +143,15 @@ export const AuthProvider = ({ children }) => {
     try {
       await api.post('/auth/logout');
     } catch {}
+    try {
+      const { auth } = await import('../config/firebase');
+      const { signOut } = await import('firebase/auth');
+      await signOut(auth);
+    } catch {}
     localStorage.removeItem('accessToken');
     localStorage.removeItem('user');
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminUser');
     sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
     setUser(null);
   };
@@ -142,12 +164,12 @@ export const AuthProvider = ({ children }) => {
     setUser(updatedUser);
   };
 
-  if (googleRedirectPending || bootstrapping) {
+  if (googleRedirectPending) {
     return (
       <div className="page-loader">
         <div className="spinner" />
         <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>
-          {googleRedirectPending ? 'Đang đồng bộ tài khoản Google với server...' : 'Đang tải...'}
+          Đang đồng bộ tài khoản Google với server...
         </p>
       </div>
     );

@@ -2,11 +2,15 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../services/api';
+import { TaskFlowLogo, MailIcon } from '../../components/Icons';
+import AuthBackground from '../components/AuthBackground';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [devResetUrl, setDevResetUrl] = useState('');
+  const [emailSent, setEmailSent] = useState(true);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,11 +24,12 @@ export default function ForgotPassword() {
     try {
       const { data } = await api.post('/auth/forgot-password', { email: trimmed });
       setSent(true);
-      toast.success(data.message || 'Đã gửi hướng dẫn (nếu email tồn tại)');
       if (data.data?.devResetUrl) {
-        console.info('Dev reset URL:', data.data.devResetUrl);
-        toast('Dev: xem link reset trong Console (F12)', { duration: 6000 });
+        setDevResetUrl(data.data.devResetUrl);
+        setEmailSent(data.data.emailSent ?? false);
+        console.info('Reset URL:', data.data.devResetUrl);
       }
+      toast.success(data.message || 'Đã tạo liên kết đặt lại mật khẩu');
     } catch (err) {
       const msg =
         err.response?.data?.message ||
@@ -37,12 +42,31 @@ export default function ForgotPassword() {
     }
   };
 
+  // Trích xuất path nội bộ nếu link có cùng dạng /reset-password?token=...
+  const getInternalResetPath = (url) => {
+    if (!url) return '/reset-password';
+    try {
+      const parsed = new URL(url);
+      return `${parsed.pathname}${parsed.search}`;
+    } catch {
+      const queryIdx = url.indexOf('?');
+      return queryIdx !== -1 ? `/reset-password${url.substring(queryIdx)}` : '/reset-password';
+    }
+  };
+
   return (
     <main className="auth-page" id="main-content">
+      <AuthBackground />
+
       <div className="auth-box animate-fadein">
         <div className="auth-logo">
-          <div className="auth-logo-icon">✅</div>
-          <span style={{ fontWeight: 700, fontSize: '1.25rem' }}>TaskFlow</span>
+          <TaskFlowLogo size={46} />
+          <span className="auth-brand-name">TaskFlow</span>
+        </div>
+
+        <div className="auth-badge-pill">
+          <MailIcon size={14} />
+          <span>Yêu cầu đặt lại mật khẩu</span>
         </div>
 
         <div className="auth-title">
@@ -51,22 +75,68 @@ export default function ForgotPassword() {
         </div>
 
         {sent ? (
-          <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-            Kiểm tra hộp thư (và thư rác). Link có hiệu lực 1 giờ.
-          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+              {emailSent
+                ? 'Kiểm tra hộp thư (và thư rác). Link có hiệu lực 1 giờ.'
+                : 'Đã tạo liên kết đặt lại mật khẩu thành công cho tài khoản của bạn.'}
+            </p>
+
+            {devResetUrl && (
+              <div
+                style={{
+                  padding: '1rem',
+                  background: 'rgba(99, 102, 241, 0.08)',
+                  border: '1px solid rgba(99, 102, 241, 0.25)',
+                  borderRadius: '0.75rem',
+                  textAlign: 'center',
+                }}
+              >
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-primary)', marginBottom: '0.75rem', fontWeight: 600, lineHeight: 1.5 }}>
+                  {!emailSent
+                    ? '⚡ Chưa nhận được email? Bạn có thể bấm trực tiếp bên dưới:'
+                    : '⚡ Liên kết đặt lại mật khẩu trực tiếp:'}
+                </p>
+                <Link
+                  to={getInternalResetPath(devResetUrl)}
+                  className="btn btn-primary btn-full"
+                  style={{ textDecoration: 'none', display: 'block', textAlign: 'center' }}
+                >
+                  👉 Bấm vào đây để đặt lại mật khẩu ngay
+                </Link>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setSent(false);
+                setDevResetUrl('');
+              }}
+              className="btn btn-secondary btn-full"
+              style={{ marginTop: '0.25rem' }}
+            >
+              🔄 Gửi lại hoặc đổi email khác
+            </button>
+          </div>
         ) : (
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
             <div className="form-group">
               <label className="form-label" htmlFor="forgot-email">Email *</label>
-              <input
-                id="forgot-email"
-                type="email"
-                className="form-input"
-                placeholder="you@example.com"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+              <div className="auth-input-wrapper">
+                <span className="auth-input-icon">
+                  <MailIcon size={18} />
+                </span>
+                <input
+                  id="forgot-email"
+                  type="email"
+                  className="form-input auth-input-with-icon"
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
             </div>
             <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
               {loading ? 'Đang gửi...' : 'Gửi link đặt lại mật khẩu'}

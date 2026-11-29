@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { startGoogleSignIn } from '../utils/googleAuth';
 import toast from 'react-hot-toast';
+import AuthShowcase from '../components/AuthShowcase';
+import AuthBackground from '../components/AuthBackground';
 import {
   TaskFlowLogo,
   EyeIcon,
@@ -20,6 +23,11 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const { login, loginWithGoogleFirebase } = useAuth();
   const navigate = useNavigate();
+
+  // Dọn dẹp cờ redirect cũ (nếu có) khi mở trang đăng nhập để tránh treo
+  useEffect(() => {
+    sessionStorage.removeItem('taskflow_google_redirect_pending');
+  }, []);
 
   const validate = () => {
     const errs = {};
@@ -52,16 +60,27 @@ export default function Login() {
 
     setLoading(true);
     try {
-      await login(form.email.trim(), form.password);
+      const res = await login(form.email.trim(), form.password);
       toast.success('Đăng nhập thành công!');
-      navigate('/dashboard');
-    } catch (err) {
-      let msg = err.response?.data?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại';
-      if (err.response?.status === 404) {
-        msg =
-          'API backend trả 404. Trên Vercel đặt RENDER_API_ORIGIN = URL Render (vd https://xxx.onrender.com) rồi redeploy.';
+      if (res?.data?.user?.role === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
       }
-      toast.error(msg, { duration: err.response?.status === 404 ? 8000 : 4000 });
+    } catch (err) {
+      let msg = err.response?.data?.message;
+      if (!msg) {
+        if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+          msg = 'Hết thời gian chờ kết nối máy chủ backend. Nếu đang chạy online, máy chủ Render có thể chưa bật.';
+        } else if (err.response?.status === 404) {
+          msg = 'Không tìm thấy API backend (404). Hãy kiểm tra URL Render trên Vercel.';
+        } else if (err.message === 'Network Error' || !err.response) {
+          msg = 'Không thể kết nối đến máy chủ backend. Hãy đảm bảo backend đang chạy (hoặc thử trên http://localhost:5173).';
+        } else {
+          msg = 'Đăng nhập thất bại. Vui lòng kiểm tra lại email và mật khẩu.';
+        }
+      }
+      toast.error(msg, { duration: 6000 });
       if (msg.toLowerCase().includes('email') || msg.toLowerCase().includes('tài khoản')) {
         setErrors(prev => ({ ...prev, email: msg }));
       } else if (msg.toLowerCase().includes('mật khẩu')) {
@@ -75,17 +94,15 @@ export default function Login() {
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     try {
-      const { startGoogleSignIn } = await import('../utils/googleAuth');
-      const { auth, googleProvider } = await import('../config/firebase');
-      if (!auth || !googleProvider) {
-        toast.error('Chưa thể kết nối Google Firebase. Vui lòng đăng nhập bằng Email và Mật khẩu.');
-        return;
-      }
       const result = await startGoogleSignIn();
-      if (!result) return;
-      await loginWithGoogleFirebase(result.user);
+      if (!result?.user) return;
+      const res = await loginWithGoogleFirebase(result.user);
       toast.success(`Xin chào, ${result.user.displayName || result.user.email}! 👋`);
-      navigate('/dashboard');
+      if (res?.data?.user?.role === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
       console.error('Google Sign-in error:', err);
       if (err.response?.status === 404) {
@@ -95,15 +112,24 @@ export default function Login() {
         );
         return;
       }
+      if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+        toast.error(
+          'Hết thời gian chờ kết nối máy chủ. Máy chủ Render có thể đang ở chế độ ngủ (Sleep), vui lòng bấm thử lại!',
+          { duration: 8000 }
+        );
+        return;
+      }
       if (err.code === 'auth/popup-closed-by-user') {
-        toast('Đã đóng cửa sổ đăng nhập Google (hoặc thử lại — production dùng chuyển hướng Google)');
+        toast('Đã đóng cửa sổ đăng nhập Google');
       } else if (err.code === 'auth/cancelled-popup-request') {
         // popup request cancelled
+      } else if (err.code === 'auth/popup-blocked') {
+        toast.error('Trình duyệt đang chặn cửa sổ Popup. Vui lòng cho phép popup để đăng nhập Google nhanh chóng.');
       } else if (err.code === 'auth/operation-not-allowed' || err.code === 'auth/configuration-not-found') {
         toast.error('Chưa bật Google Provider trên Firebase! Hãy vào Firebase Console > Authentication > Sign-in method > Bật Google.', { duration: 6000 });
       } else if (err.code === 'auth/unauthorized-domain') {
         toast.error(
-          'Domain Vercel chưa có trong Firebase (project datt-04 → Authentication → Authorized domains).',
+          'Domain hiện tại chưa có trong danh sách cho phép của Firebase (Firebase Console → Authentication → Authorized domains).',
           { duration: 7000 }
         );
       } else {
@@ -116,19 +142,20 @@ export default function Login() {
 
   return (
     <main className="auth-page" id="main-content">
-      {/* Decorative ambient background glows */}
-      <div className="auth-ambient-glow auth-ambient-glow-1" aria-hidden="true" />
-      <div className="auth-ambient-glow auth-ambient-glow-2" aria-hidden="true" />
+      <AuthBackground />
 
-      <div className="auth-box animate-fadein">
-        <div className="auth-logo">
-          <TaskFlowLogo size={46} />
-          <span className="auth-brand-name">TaskFlow</span>
-        </div>
+      <div className="auth-container">
+        <AuthShowcase />
+
+        <div className="auth-box animate-fadein">
+          <div className="auth-logo">
+            <TaskFlowLogo size={46} />
+            <span className="auth-brand-name">TaskFlow</span>
+          </div>
 
         <div className="auth-badge-pill">
-          <SparklesIcon size={14} />
-          <span>Không gian làm việc thông minh</span>
+          <LockIcon size={14} />
+          <span>Đăng nhập hệ thống</span>
         </div>
 
         <div className="auth-title">
@@ -234,6 +261,7 @@ export default function Login() {
           Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>
         </div>
       </div>
-    </main>
+    </div>
+  </main>
   );
 }
